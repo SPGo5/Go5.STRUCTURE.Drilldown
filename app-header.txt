@@ -1,0 +1,18 @@
+# app-header.txt (Structure, Drilldown) — what the standard HEADER shows on the Drilldown page.
+# Header = app name, app logo, section name (fonts / sizes / colours are in Go5.SHARED/header.txt).
+# Format:   name | text      One line each. # = note. Keep the  |  . Logo = a DIRECT image link.
+# ⚠ If a line is wrong or missing the page uses the built-in text, nothing breaks.
+name | SPGo Structure
+logo | https://i.postimg.cc/kXPFJh6w/Bussoge-twin.png
+sub | Drilldown
+# Optional: logo size. 1 = standard (fills the header). 0.5 = half, which leaves room so the logo's glow is not cut off at the edge.
+# Delete the line to go back to standard. Below 1 the header shrinks by itself so the spacing around the logo stays tight. Allowed: more than 0 and up to 1.5.
+logo-scale | 0.5
+
+# ── Drilldown only ──
+# Which boxes are already open when the page starts. Several IDs: separate with commas (e.g. B0,H1). B0 alone = top box open, showing its children.
+start-open | B0
+# Optional: read the box list from the FULL page instead of this folder's own structure.txt, so editing one file updates both pages.
+# Paste the full web address of the Full page's structure.txt (e.g. https://spgo5.github.io/<repo name>/structure.txt). Leave empty to use the structure.txt next to this page.
+# If that address cannot be reached, this folder's structure.txt is used instead.
+structure-file | 
