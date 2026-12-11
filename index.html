@@ -64,10 +64,10 @@ svg { display: block; overflow: visible; }
 #st-pop-pic { display: block; width: 100%; }
 #st-pop-pic.link { cursor: pointer; animation: stInvite 1.8s ease-in-out infinite; }
 @keyframes stInvite { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,224,0,0.35)); } 50% { filter: drop-shadow(0 0 16px rgba(255,224,0,0.8)); } }
-#st-pop-note { margin-top: 18px; max-width: 520px; text-align: center; font-family: 'Crimson Pro', serif; font-style: italic; font-size: 19px; line-height: 1.5; color: rgba(255,245,220,0.85); }
+#st-pop-note { margin-top: 18px; max-width: 520px; }   /* look = .sp-hint */
 #st-pop-note b { font-style: normal; font-weight: 600; color: #FFE000; }
-#st-pop-sub { margin-top: 8px; text-align: center; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); }
-#collapsible .dd-hint { flex-basis: 100%; text-align: center; font-family: 'Crimson Pro', serif; font-style: italic; font-size: 14px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+#st-pop-sub { margin-top: 8px; }   /* look = .sp-hint */
+#collapsible .dd-hint { flex-basis: 100%; margin-top: 2px; }   /* look = .sp-hint */
 #st-more { display: none; position: absolute; right: 12px; bottom: 14px; }
 body.st-canvas-more .sp-more:not(#st-more) { display: none !important; }
 body.st-canvas-more #st-more { display: flex; }
@@ -83,7 +83,7 @@ body.st-canvas-more #st-more { display: flex; }
     <div class="leg"><div class="sw" style="background:#00BFFF;border-color:#0090CC;"></div>In-app Tool</div>
     <div class="leg"><div class="sw" style="background:#E8E8FF;border-color:#4455AA;"></div>Screen</div>
     <div class="leg" style="opacity:.4;"><div class="sw" style="background:#bbb;border-color:#888;"></div>Soon</div>
-    <div class="dd-hint">Tap a ▸ box to open it · tap 🔍 to view a box large</div>
+    <div class="dd-hint sp-hint">Tap a ▸ box to open it · tap 🔍 to view a box large</div>
   </div>
   <div id="controls">
     <button onclick="zoom(-0.15)">－</button>
@@ -760,7 +760,7 @@ Promise.all([document.fonts.ready, loadStructure()]).then(() => {
 
   const pop = document.createElement('div');
   pop.id = 'st-pop';
-  pop.innerHTML = '<div id="st-pop-box"><div id="st-pop-pic"></div></div><div id="st-pop-note"></div><div id="st-pop-sub"></div>';
+  pop.innerHTML = '<div id="st-pop-box"><div id="st-pop-pic"></div></div><div id="st-pop-note" class="sp-hint"></div><div id="st-pop-sub" class="sp-hint"></div>';
   document.body.appendChild(pop);
   const popPic = pop.querySelector('#st-pop-pic'), popNote = pop.querySelector('#st-pop-note'), popSub = pop.querySelector('#st-pop-sub');
   let popUrl = '';
