@@ -70,11 +70,11 @@ body.st-canvas-more #st-more { display: flex; }
 <div class="screen active" id="screen-structure" data-screen-name="Structure">
   <div class="sp-header" data-header="app-header.txt" data-name="SPGo Structure" data-logo="https://i.postimg.cc/kXPFJh6w/Bussoge-twin.png" data-sub="Drilldown"></div>
   <div id="st-zoom">
-    <button class="st-btn" type="button" onclick="zoom(0.15)" aria-label="Zoom in">＋</button>
-    <button class="st-btn" type="button" onclick="zoom(-0.15)" aria-label="Zoom out">－</button>
-    <button class="st-btn" type="button" onclick="resetView()" aria-label="Fit the diagram to the screen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
-    <button class="st-btn" type="button" onclick="openAll()" title="Open every box" aria-label="Open every box">▾</button>
-    <button class="st-btn" type="button" onclick="resetOpen()" title="Back to the starting view" aria-label="Back to the starting view">▴</button>
+    <button class="st-btn" type="button" onclick="zoom(0.15)" data-tip="zoom-in" aria-label="Zoom in">＋</button>
+    <button class="st-btn" type="button" onclick="zoom(-0.15)" data-tip="zoom-out" aria-label="Zoom out">－</button>
+    <button class="st-btn" type="button" onclick="resetView()" data-tip="fit" aria-label="Fit the diagram to the screen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
+    <button class="st-btn" type="button" onclick="openAll()" data-tip="open-all" aria-label="Open every box">▾</button>
+    <button class="st-btn" type="button" onclick="resetOpen()" data-tip="close-all" aria-label="Back to the starting view">▴</button>
     <span id="zoom-label">100%</span>
   </div>
   <button id="st-info" class="sp-info-corner" type="button" aria-label="Legend">ℹ️</button>
@@ -83,7 +83,7 @@ body.st-canvas-more #st-more { display: flex; }
       <div id="canvas"><svg id="diagram"></svg></div>
     </div>
   </div>
-  <div class="sp-footer" data-footer="compact" data-stat="visits_structure_full"></div>
+  <div class="sp-footer" data-footer="full" data-stat="visits_structure_full"></div>
 </div>
 <script>
 // Hooks that the shared core may call (this page has no login)
@@ -586,6 +586,7 @@ Promise.all([document.fonts.ready, loadStructure()]).then(() => {
   showProblems();
   build();
   if (window.SPGo && SPGo.footer) SPGo.footer();
+  if (window.SPGo && SPGo.ghostHint) SPGo.ghostHint({ id: 'structure', key: 'ghost.structure' });
 
   // ── Pan & Zoom engine ────────────────────────────────────────────────────
   const wrap   = document.getElementById('wrap');
@@ -626,7 +627,7 @@ Promise.all([document.fonts.ready, loadStructure()]).then(() => {
   const holder = document.getElementById('wrap-holder'), zstack = document.getElementById('st-zoom');
   function layout() {
     const cam = document.querySelector('.sp-cam');
-    if (cam && getComputedStyle(cam).display !== 'none') zstack.style.top = Math.round(cam.getBoundingClientRect().bottom + 8) + 'px';
+    if (cam && getComputedStyle(cam).display !== 'none') zstack.style.top = Math.round(cam.getBoundingClientRect().bottom + 28) + 'px';
   }
   function padTop() { const h = document.querySelector('#screen-structure > .sp-header'); return h ? Math.ceil(h.getBoundingClientRect().bottom) + 6 : 0; }
   function padBottom() { const f = document.querySelector('#screen-structure > .sp-footer'); return f ? Math.ceil(window.innerHeight - f.getBoundingClientRect().top) + 6 : 0; }
