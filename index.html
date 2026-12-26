@@ -158,10 +158,12 @@ function parseStructure(text) {
     nodes.push({
       id: b.id, shownId: f['shown id'] || b.id, parent: f.parent || '', emoji: f.emoji || '',
       name1: (f.title || b.id).replace(/\\n/g, '\n'), name2: f.alias || '', n2color: f['alias color'] || '#ccff00',
+      also: (f['also under'] || '').split(',').map(s => s.trim()).filter(Boolean), lineColor: f['line color'] || '',
       type: type, status: status, gate: f.gate || '', url: f.link || '', imgs: b.imgs.slice(), children: []
     });
   });
   const map = {}; nodes.forEach(n => { if (!map[n.id]) map[n.id] = n; });
+  nodes.forEach(n => n.also.forEach(id => { if (!map[id]) STRUCT_PROBLEMS.push('[' + n.id + ']: also under "' + id + '" does not exist'); }));
   const roots = [];
   nodes.forEach(n => {
     if (!n.parent) { roots.push(n); return; }
@@ -207,8 +209,16 @@ function readExtra() {
 function fetchText(u) { return fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
 function loadStructure() {
   return readExtra().then(() => SHARED_FILE ? fetchText(SHARED_FILE).catch(() => fetchText('structure.txt')) : fetchText('structure.txt'))
-    .then(t => { NODES = parseStructure(t); NODES.forEach(n => { n.expanded = START_OPEN.indexOf(n.id) >= 0; }); if (NODES.length) NODES[0].expanded = NODES[0].expanded || START_OPEN.length === 0; START_OPEN.forEach(id => { if (!NODES.some(n => n.id === id)) STRUCT_PROBLEMS.push('app-header.txt: start-open "' + id + '" is not a box ID'); }); })
+    .then(t => { NODES = parseStructure(t); NODES.forEach(n => { n.expanded = START_OPEN.indexOf(n.id) >= 0; }); NODES.filter(n => n.expanded).forEach(reveal); if (NODES.length) NODES[0].expanded = NODES[0].expanded || START_OPEN.length === 0; START_OPEN.forEach(id => { if (!NODES.some(n => n.id === id)) STRUCT_PROBLEMS.push('app-header.txt: start-open "' + id + '" is not a box ID'); }); })
     .catch(e => { STRUCT_PROBLEMS.push('structure.txt could not be loaded (' + e.message + '). It must sit in the same folder as index.html, on the website (not opened as a local file).'); NODES = []; });
+}
+
+// when a box is open, also open the way to any box it is linked to by "also under"
+function reveal(p) {
+  const byId = {}; NODES.forEach(n => byId[n.id] = n);
+  NODES.filter(c => c.also.indexOf(p.id) >= 0).forEach(c => {
+    for (let a = byId[c.parent]; a; a = byId[a.parent]) a.expanded = true;
+  });
 }
 
 // ── Build map ─────────────────────────────────────────────────────────────────
@@ -415,6 +425,21 @@ function build() {
     });
   });
 
+  // ── Extra (dashed) lines: "also under" ──
+  const colRight = d => Math.max(...all.filter(m => m.depth === d).map(m => m.x + m.boxW));
+  all.filter(c => c.also.length).forEach((c, i) => {
+    c.also.forEach(id => {
+      const p = MAP[id];
+      if (!p || !p.expanded || all.indexOf(p) < 0) return;
+      const px = Math.round(p.x + p.boxW), py = Math.round(p.cy) + 16, cy = Math.round(c.cy) + 16;
+      const forward = c.x > px;
+      const mx = Math.round(forward ? c.x - 210 + i * 16 : Math.max(colRight(p.depth), colRight(c.depth)) + 40 + i * 16);
+      const end = Math.round(forward ? c.x : c.x + c.boxW);
+      connGroup.appendChild(el('path', { fill: 'none', stroke: c.lineColor || '#ff7a00', 'stroke-width': '2.5', 'stroke-dasharray': '10,5',
+        'vector-effect': 'non-scaling-stroke', d: `M ${px} ${py} L ${mx} ${py} L ${mx} ${cy} L ${end} ${cy}` }));
+    });
+  });
+
   // ── CSS for hover scale — pure CSS, no JS mouse events ──
   const styleEl = document.createElementNS(NS, 'style');
   styleEl.textContent = `.linked-node:hover { filter: drop-shadow(0 0 8px var(--hc)); }`;
@@ -459,7 +484,7 @@ function build() {
     // ── Main box ──
     g.appendChild(el('rect', {
       x:nx, y:ny, width:n.boxW, height:n.boxH, rx,
-      fill: t.bg, stroke: t.border, 'stroke-width': (n.url && !soon) ? 2.5 : 1.5
+      fill: t.bg, stroke: n.lineColor || t.border, 'stroke-width': n.lineColor ? 5 : (n.url && !soon) ? 2.5 : 1.5
     }));
 
     // ── Bevel shimmer ──
@@ -528,7 +553,15 @@ function build() {
     }
     g.appendChild(lastLineTxt);
 
-    const n1bottom = lastLineY + n.name1Size * 0.4;
+    let n1bottom = lastLineY + n.name1Size * 0.4;
+    // a long second name moves to its own line (and shrinks if needed) so it stays inside the box
+    const a2 = lastLineTxt.childNodes[1];
+    if (a2 && textW(n1lines[n1lines.length - 1], n.name1Size) + textW(n.name2, n.name2Size) * 0.8 > n.boxW - 18) {
+      const fs = Math.min(n.name2Size, (n.boxW - 18) / (textW(n.name2, 1) * 0.85));
+      const y2 = lastLineY + fs * 1.05;
+      a2.removeAttribute('dy'); a2.setAttribute('x', nx + 9); a2.setAttribute('y', y2); a2.setAttribute('font-size', fs.toFixed(1)); a2.textContent = n.name2;
+      n1bottom = y2 + fs * 0.25;
+    }
 
     // ── Images ──
     if (n.imgs && n.imgs.length > 0) {
@@ -820,11 +853,12 @@ Promise.all([document.fonts.ready, loadStructure()]).then(() => {
   }
   function toggleNode(n) {
     n.expanded = !n.expanded;
+    if (n.expanded) reveal(n);
     if (!n.expanded) (function shut(x) { (x.children || []).forEach(c => { if (MAP[c]) { MAP[c].expanded = false; shut(MAP[c]); } }); })(n);
     rebuild(n);
   }
   window.openAll = function () { NODES.forEach(n => { n.expanded = true; }); userMoved = false; rebuild(); };
-  window.resetOpen = function () { NODES.forEach(n => { n.expanded = START_OPEN.indexOf(n.id) >= 0; }); userMoved = false; rebuild(); };
+  window.resetOpen = function () { NODES.forEach(n => { n.expanded = START_OPEN.indexOf(n.id) >= 0; }); NODES.filter(n => n.expanded).forEach(reveal); userMoved = false; rebuild(); };
 
   // ── Save: the floating camera (shared button) calls this. Downloads the whole diagram as one SVG, logos embedded so it also works offline ──
   function toDataUrl(u) {
